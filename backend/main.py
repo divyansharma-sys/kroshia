@@ -1,11 +1,14 @@
 import json
 import random
 import re
+import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
@@ -63,6 +66,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 
 FREE_DELIVERY_THRESHOLD = 999
 DELIVERY_FEE = 79
@@ -156,6 +163,27 @@ def serialize_custom(c: CustomOrderRequest) -> CustomOrderOut:
 @app.get("/health")
 def health_check():
     return {"status": "ok", "service": "kroshia-api", "version": "1.0.0"}
+
+
+@app.post("/api/upload")
+async def upload_product_image(request: Request, file: UploadFile = File(...)):
+    allowed = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"}
+    if file.content_type and file.content_type.lower() not in allowed:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG, or WEBP images allowed.")
+
+    ext = Path(file.filename or "photo.jpg").suffix.lower() or ".jpg"
+    if ext not in {".jpg", ".jpeg", ".png", ".webp", ".heic"}:
+        ext = ".jpg"
+
+    filename = f"{uuid.uuid4().hex}{ext}"
+    dest = UPLOAD_DIR / filename
+    data = await file.read()
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image too large (max 8 MB).")
+
+    dest.write_bytes(data)
+    base = str(request.base_url).rstrip("/")
+    return {"image_url": f"{base}/uploads/{filename}", "filename": filename}
 
 
 @app.get("/api/categories")

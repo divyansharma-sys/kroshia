@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 const COLORS = {
@@ -111,7 +113,65 @@ function SellerMain() {
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('5');
   const [desc, setDesc] = useState('');
+  const [photoUri, setPhotoUri] = useState('');
+  const [photoUrlInput, setPhotoUrlInput] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const pickFromGallery = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      showToast('Allow photo gallery access in Settings');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.78,
+    });
+    if (!result.canceled && result.assets?.[0]?.uri) {
+      setPhotoUri(result.assets[0].uri);
+      setPhotoUrlInput('');
+      showToast('Photo selected!');
+    }
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      showToast('Allow camera access in Settings');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.78,
+    });
+    if (!result.canceled && result.assets?.[0]?.uri) {
+      setPhotoUri(result.assets[0].uri);
+      setPhotoUrlInput('');
+      showToast('Photo captured!');
+    }
+  };
+
+  const uploadLocalPhoto = async (localUri) => {
+    const ext = localUri.split('.').pop()?.toLowerCase() || 'jpg';
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    const form = new FormData();
+    form.append('file', {
+      uri: localUri,
+      name: `crosia-${Date.now()}.${ext}`,
+      type: mime,
+    });
+    const res = await fetch(`${apiUrl.replace(/\/+$/, '')}/api/upload`, {
+      method: 'POST',
+      headers: { 'bypass-tunnel-reminder': 'true' },
+      body: form,
+    });
+    if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+    const data = await res.json();
+    return data.image_url;
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -176,6 +236,11 @@ function SellerMain() {
     }
     setSaving(true);
     try {
+      let finalImageUrl = photoUrlInput.trim() || null;
+      if (photoUri) {
+        showToast('Uploading photo...');
+        finalImageUrl = await uploadLocalPhoto(photoUri);
+      }
       await apiCall(apiUrl, '/api/products', {
         method: 'POST',
         body: JSON.stringify({
@@ -185,11 +250,14 @@ function SellerMain() {
           stock: parseInt(stock, 10) || 5,
           description: desc.trim(),
           image_key: 'bag_granny_tote',
+          image_url: finalImageUrl,
         }),
       });
       setName('');
       setPrice('');
       setDesc('');
+      setPhotoUri('');
+      setPhotoUrlInput('');
       await loadData(false);
       showToast('Product published to Buyer App!');
     } catch (_e) {
@@ -380,13 +448,64 @@ function SellerMain() {
             <>
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Add New Crosia Item</Text>
-                <TextInput value={name} onChangeText={setName} placeholder="Product Name" style={styles.input} />
+
+                {/* Photo Upload Section */}
+                {photoUri || photoUrlInput.trim() ? (
+                  <View style={styles.previewWrap}>
+                    <Image
+                      source={{ uri: photoUri || photoUrlInput.trim() }}
+                      style={styles.previewImg}
+                      resizeMode="cover"
+                    />
+                    <TouchableOpacity
+                      onPress={() => {
+                        setPhotoUri('');
+                        setPhotoUrlInput('');
+                      }}
+                      style={styles.removePhotoBtn}
+                    >
+                      <Ionicons name="close" size={16} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <View style={styles.uploadBox}>
+                    <View style={styles.uploadIconCircle}>
+                      <Ionicons name="image-outline" size={24} color={COLORS.lilac} />
+                    </View>
+                    <Text style={styles.uploadTitle}>Upload Product Photo</Text>
+                    <Text style={styles.uploadSub}>Square photo looks best in Buyer App</Text>
+                    <View style={styles.uploadBtnRow}>
+                      <TouchableOpacity onPress={pickFromGallery} style={styles.pickBtn}>
+                        <Ionicons name="images-outline" size={15} color={COLORS.white} />
+                        <Text style={styles.pickBtnText}>Gallery</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={takePhoto} style={[styles.pickBtn, styles.camBtn]}>
+                        <Ionicons name="camera-outline" size={15} color={COLORS.obsidian} />
+                        <Text style={[styles.pickBtnText, { color: COLORS.obsidian }]}>Camera</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
+
+                <TextInput
+                  value={photoUrlInput}
+                  onChangeText={(t) => {
+                    setPhotoUrlInput(t);
+                    if (t.trim()) setPhotoUri('');
+                  }}
+                  autoCapitalize="none"
+                  placeholder="Or paste image URL (https://...)"
+                  placeholderTextColor={COLORS.muted}
+                  style={styles.input}
+                />
+
+                <TextInput value={name} onChangeText={setName} placeholder="Product Name" placeholderTextColor={COLORS.muted} style={styles.input} />
                 <View style={styles.rowGap}>
-                  <TextInput value={category} onChangeText={setCategory} placeholder="Category" style={[styles.input, { flex: 1 }]} />
-                  <TextInput value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="Price ₹" style={[styles.input, { width: 96 }]} />
-                  <TextInput value={stock} onChangeText={setStock} keyboardType="numeric" placeholder="Qty" style={[styles.input, { width: 64 }]} />
+                  <TextInput value={category} onChangeText={setCategory} placeholder="Category" placeholderTextColor={COLORS.muted} style={[styles.input, { flex: 1 }]} />
+                  <TextInput value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="Price ₹" placeholderTextColor={COLORS.muted} style={[styles.input, { width: 96 }]} />
+                  <TextInput value={stock} onChangeText={setStock} keyboardType="numeric" placeholder="Qty" placeholderTextColor={COLORS.muted} style={[styles.input, { width: 64 }]} />
                 </View>
-                <TextInput value={desc} onChangeText={setDesc} placeholder="Short description" style={styles.input} />
+                <TextInput value={desc} onChangeText={setDesc} placeholder="Short description" placeholderTextColor={COLORS.muted} style={styles.input} />
                 <TouchableOpacity disabled={saving} onPress={addProduct} style={styles.darkBtn}>
                   {saving ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.darkBtnText}>Publish to Buyer App</Text>}
                 </TouchableOpacity>
@@ -395,7 +514,14 @@ function SellerMain() {
               {products.map((p) => (
                 <View key={p.id} style={styles.card}>
                   <View style={styles.rowBetween}>
-                    <View style={{ flex: 1 }}>
+                    {p.image_url ? (
+                      <Image source={{ uri: p.image_url }} style={styles.listThumb} />
+                    ) : (
+                      <View style={styles.listThumbPlaceholder}>
+                        <Ionicons name="flower-outline" size={20} color={COLORS.lilac} />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, marginLeft: 12 }}>
                       <Text style={styles.code}>{p.category} · {p.stock} in stock</Text>
                       <Text style={styles.cardTitle}>{p.name}</Text>
                       <Text style={styles.meta}>{formatINR(p.price)} · {p.making_days}</Text>
@@ -488,6 +614,19 @@ const styles = StyleSheet.create({
   darkBtn: { marginTop: 12, backgroundColor: COLORS.obsidian, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   darkBtnText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
   delBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.roseSoft, alignItems: 'center', justifyContent: 'center' },
+  uploadBox: { backgroundColor: '#F7F1FA', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#D4B9F0', borderRadius: 20, paddingVertical: 16, paddingHorizontal: 12, alignItems: 'center', marginTop: 8, marginBottom: 4 },
+  uploadIconCircle: { width: 46, height: 46, borderRadius: 23, backgroundColor: COLORS.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  uploadTitle: { fontSize: 13.5, fontWeight: '800', color: COLORS.ink },
+  uploadSub: { fontSize: 11, color: COLORS.muted, marginTop: 2, marginBottom: 11 },
+  uploadBtnRow: { flexDirection: 'row', gap: 10 },
+  pickBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: COLORS.obsidian, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 14 },
+  camBtn: { backgroundColor: COLORS.lime },
+  pickBtnText: { color: COLORS.white, fontSize: 12.5, fontWeight: '700' },
+  previewWrap: { position: 'relative', marginTop: 8, marginBottom: 4, borderRadius: 18, overflow: 'hidden' },
+  previewImg: { width: '100%', height: 190, borderRadius: 18 },
+  removePhotoBtn: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(28,26,30,0.82)', alignItems: 'center', justifyContent: 'center' },
+  listThumb: { width: 54, height: 54, borderRadius: 14, backgroundColor: COLORS.lilacSoft },
+  listThumbPlaceholder: { width: 54, height: 54, borderRadius: 14, backgroundColor: COLORS.lilacSoft, alignItems: 'center', justifyContent: 'center' },
   empty: { textAlign: 'center', color: COLORS.muted, marginTop: 40, fontSize: 13 },
   toast: { position: 'absolute', bottom: 100, alignSelf: 'center', backgroundColor: COLORS.obsidian, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 18 },
   toastTxt: { color: COLORS.white, fontSize: 12.5, fontWeight: '700' },
