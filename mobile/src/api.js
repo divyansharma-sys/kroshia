@@ -1,7 +1,7 @@
 import { NativeModules, Platform } from 'react-native';
 
-// Live HTTPS tunnel to your local Python FastAPI backend (works on any Wi-Fi or 4G/5G)
-const TUNNEL_BACKEND_URL = 'https://clear-melons-shave-43qt.loca.lt';
+// Permanent 24/7 Python FastAPI backend hosted on Render
+const TUNNEL_BACKEND_URL = 'https://kroshia.onrender.com';
 
 /**
  * Uses the active HTTPS tunnel URL so Expo Go on your phone reaches FastAPI

@@ -37,7 +37,7 @@ const COLORS = {
 };
 
 const STEPS = ['Placed', 'Stitching', 'Quality Check', 'Shipped', 'Delivered'];
-const DEFAULT_API = 'https://clear-melons-shave-43qt.loca.lt';
+const DEFAULT_API = 'https://kroshia.onrender.com';
 const formatINR = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 function PastelBackdrop() {
