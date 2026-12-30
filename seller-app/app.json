@@ -16,6 +16,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.divyansharma.kroshiaseller",
       "adaptiveIcon": {
         "backgroundColor": "#F4DDF2",
         "foregroundImage": "../mobile/assets/android-icon-foreground.png",

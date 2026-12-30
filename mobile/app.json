@@ -16,6 +16,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.divyansharma.kroshia",
       "adaptiveIcon": {
         "backgroundColor": "#F4DDF2",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -25,6 +26,11 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "bcd1efec-f37b-4905-8c22-a8c994c71bb4"
+      }
     }
   }
 }
