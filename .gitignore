@@ -1,0 +1,16 @@
+# Python
+backend/.venv/
+backend/__pycache__/
+backend/*.pyc
+backend/kroshia.db
+
+# Node / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/.expo-check/
+seller-app/node_modules/
+seller-app/.expo/
+
+# OS / Misc
+.DS_Store
+*.log

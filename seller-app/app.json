@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Kroshia Seller",
+    "slug": "kroshia-seller-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "../mobile/assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4EEF6",
+    "splash": {
+      "image": "../mobile/assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F4DDF2"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F4DDF2",
+        "foregroundImage": "../mobile/assets/android-icon-foreground.png",
+        "backgroundImage": "../mobile/assets/android-icon-background.png"
+      }
+    }
+  }
+}
