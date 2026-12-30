@@ -37,7 +37,7 @@ const COLORS = {
 };
 
 const STEPS = ['Placed', 'Stitching', 'Quality Check', 'Shipped', 'Delivered'];
-const DEFAULT_API = 'https://full-cooks-laugh-ff8s.loca.lt';
+const DEFAULT_API = 'https://clear-melons-shave-43qt.loca.lt';
 const formatINR = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 function PastelBackdrop() {
@@ -89,8 +89,7 @@ const TABS = [
 
 function SellerMain() {
   const [tab, setTab] = useState('Dashboard');
-  const [apiUrl, setApiUrl] = useState(DEFAULT_API);
-  const [urlDraft, setUrlDraft] = useState(DEFAULT_API);
+  const apiUrl = DEFAULT_API;
   const [connected, setConnected] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState('');
@@ -351,27 +350,6 @@ function SellerMain() {
                   ))}
                 </View>
               )}
-
-              {/* Backend URL Config */}
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>Shared Python Backend</Text>
-                <TextInput
-                  value={urlDraft}
-                  onChangeText={setUrlDraft}
-                  autoCapitalize="none"
-                  placeholder="https://your-api-url"
-                  style={styles.input}
-                />
-                <TouchableOpacity
-                  onPress={() => {
-                    setApiUrl(urlDraft.trim());
-                    showToast('Connecting...');
-                  }}
-                  style={styles.darkBtn}
-                >
-                  <Text style={styles.darkBtnText}>Connect & Sync</Text>
-                </TouchableOpacity>
-              </View>
             </>
           )}
 
